@@ -76,6 +76,7 @@ Howard McKinney- Initial Contribution
 //************** Life begins as simple aviation contract
 
 // v4.2sa KL June 24-28  Schema for simple life limited part scenario with a couple of alerts.
+// v4.3 KL July-August 2016  Move simple aviation changes into aviation contract to begin expansion into multiple assets and events with indexes etc
 
 
 package main
@@ -157,6 +158,11 @@ func (t *SimpleChaincode) Init(stub *shim.ChaincodeStub, function string, args [
 	(*log).setModule(stateArg.Nickname)
     
     err = initializeContractState(stub, stateArg.Version, stateArg.Nickname)
+    if err != nil {
+        return nil, err
+    }
+
+    err = configInit()
     if err != nil {
         return nil, err
     }

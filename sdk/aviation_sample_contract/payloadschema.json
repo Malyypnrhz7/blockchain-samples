@@ -1211,17 +1211,6 @@
                 "assetID"
             ]
         },
-        "assets": {
-            "type": "object",
-            "description": "The set of asset objects for this contract.",
-            "properties": {
-                "oneOf": {
-                    "airline": { "$ref": "#/definitions/airline" },
-                    "aircraft": { "$ref": "#/definitions/aircraft" },
-                    "assembly": { "$ref": "#/definitions/assembly" }
-                }
-            }
-        },
         "event": {
             "type": "object",
             "description": "The set of event objects for this contract. Assets can be events too, so this is a superset of assets and pure events.",
@@ -1239,7 +1228,7 @@
         },
         "eventComposite": {
             "type": "object",
-            "description": "The event for this contract that is processed by the monitoring UI and the IoTP Proxy for mapping device events to this contract. The actual sent event should only contain iotCommon and one of the other objects as described formally in the `event` object.",
+            "description": "The event for this contract that is processed by the monitoring UI and the IoTP Proxy for mapping device events to this contract. The actual sent event should only contain iotCommon and one of the other objects as described formally in the 'event' object.",
             "properties": {
                 "iotCommon": { "$ref": "#/definitions/iotCommon" },
                 "airline": { "$ref": "#/definitions/airline" },
