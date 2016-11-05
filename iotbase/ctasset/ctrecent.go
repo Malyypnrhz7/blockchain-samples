@@ -20,14 +20,12 @@ Kim Letkeman - Initial Contribution
 // v3   KL 15 Mar 2016 read cleaned up and returns one level of escaping now
 // v5   KL 31 Oct 2016 new package ctrecent
 
-package ctrecent
+package ctasset
 
 import (
 	"encoding/json"
-	"errors"
+	"fmt"
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	st "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctstate"
-	"github.com/op/go-logging"
 )
 
 //***************************************************
@@ -43,32 +41,33 @@ import (
 // RECENTSTATESKEY is used as key for recent states bucket
 const RECENTSTATESKEY string = "RECENTSTATES"
 
-// RecentStates is JSON encoded string slice
-type RecentStates struct {
-	RecentStates []string `json:"recentStates"`
-}
+// RecentStates is statearray
+type RecentStates AssetArray
 
 // MaxRecentStates is an arbitrary limit on how many asset states we track across the
 // entire contract
 const MaxRecentStates int = 20
 
-// Logger for the ctrecent package
-var log = logging.MustGetLogger("rcnt")
-
 // GETRecentStatesFromLedger returns the unmarshaled recent states
 func GETRecentStatesFromLedger(stub *shim.ChaincodeStub) (RecentStates, error) {
-	var state = RecentStates{make([]string, 0, MaxRecentStates)}
+	var state = make(RecentStates, 0, MaxRecentStates)
 	var err error
 	recentStatesBytes, err := stub.GetState(RECENTSTATESKEY)
-	if err == nil {
-		err = json.Unmarshal(recentStatesBytes, &state.RecentStates)
-		if err != nil {
-			log.Noticef("Unmarshal failed for recent states: %s", err)
-		}
+	if err != nil {
+		err = fmt.Errorf("Failed to get recent states from world state: %s", err)
+		log.Errorf(err.Error())
+		return state, err
 	}
 	// this MUST be here
-	if state.RecentStates == nil || len(state.RecentStates) == 0 {
-		state.RecentStates = make([]string, 0, MaxRecentStates)
+	if recentStatesBytes == nil || len(recentStatesBytes) == 0 {
+		log.Debugf("GETRecentStatesFromLedger: returning empty recent states")
+		return state, nil
+	}
+	err = json.Unmarshal(recentStatesBytes, &state)
+	if err != nil {
+		err = fmt.Errorf("Failed to unmarshall recent states: %s", err)
+		log.Errorf(err.Error())
+		return state, err
 	}
 	return state, nil
 }
@@ -77,7 +76,7 @@ func GETRecentStatesFromLedger(stub *shim.ChaincodeStub) (RecentStates, error) {
 func PUTRecentStatesToLedger(stub *shim.ChaincodeStub, state RecentStates) error {
 	var recentStatesJSON []byte
 	var err error
-	recentStatesJSON, err = json.Marshal(state.RecentStates)
+	recentStatesJSON, err = json.Marshal(state)
 	if err != nil {
 		log.Criticalf("Failed to marshal recent states: %s", err)
 		return err
@@ -93,45 +92,39 @@ func PUTRecentStatesToLedger(stub *shim.ChaincodeStub, state RecentStates) error
 // ClearRecentStates resets recent states to an empty array
 func ClearRecentStates(stub *shim.ChaincodeStub) error {
 	var rstates RecentStates
-	rstates.RecentStates = make([]string, 0, MaxRecentStates)
+	rstates = make(RecentStates, 0, MaxRecentStates)
 	return PUTRecentStatesToLedger(stub, rstates)
 }
 
 // PushRecentState pushes the state to the first entry, or moves it to
 // the first entry if this asset already shows up
-func PushRecentState(stub *shim.ChaincodeStub, state string) error {
-	var rstate RecentStates
+func (a *Asset) PushRecentState(stub *shim.ChaincodeStub) error {
 	var err error
-	var assetID string
 
-	assetID, err = getAssetIDFromState(state)
-	if err != nil {
-		return err
-	}
-	rstate, err = GETRecentStatesFromLedger(stub)
+	rstate, err := GETRecentStatesFromLedger(stub)
 	if err != nil {
 		return err
 	}
 
 	// shift slice to the right
-	assetPosn, err := findAssetInRecent(assetID, rstate)
+	assetPosn, err := findAssetInRecent(a.AssetKey, rstate)
 	if err != nil {
 		return err
 	} else if assetPosn == -1 {
 		// grow if not at capacity, since this one is new
-		if len(rstate.RecentStates) < MaxRecentStates {
-			rstate.RecentStates = rstate.RecentStates[0 : len(rstate.RecentStates)+1]
+		if len(rstate) < MaxRecentStates {
+			rstate = rstate[0 : len(rstate)+1]
 		}
 		// shift it all since not found
-		copy(rstate.RecentStates[1:], rstate.RecentStates[0:])
+		copy(rstate[1:], rstate[0:])
 	} else {
-		if len(rstate.RecentStates) > 1 {
+		if len(rstate) > 1 {
 			// shift over top of the same asset, can appear only once
-			copy(rstate.RecentStates[1:], rstate.RecentStates[0:assetPosn])
+			copy(rstate[1:], rstate[0:assetPosn])
 		}
 	}
-	rstate.RecentStates[0] = state
-	log.Debug("pushRecentStates succeeded for asset " + assetID)
+	rstate[0] = *a
+	log.Debugf("pushRecentStates succeeded for asset %s", a.AssetKey)
 	return PUTRecentStatesToLedger(stub, rstate)
 }
 
@@ -151,45 +144,21 @@ func RemoveAssetFromRecentStates(stub *shim.ChaincodeStub, assetID string) error
 		// nothing to do
 		return nil
 	} else {
-		if len(rstate.RecentStates) > 0 {
+		if len(rstate) > 0 {
 			// shift slice to the left to close the hole left by the asset
-			copy(rstate.RecentStates[assetPosn:], rstate.RecentStates[assetPosn+1:])
+			copy(rstate[assetPosn:], rstate[assetPosn+1:])
 		}
-		if len(rstate.RecentStates) > 0 {
-			rstate.RecentStates = rstate.RecentStates[0 : len(rstate.RecentStates)-1]
+		if len(rstate) > 0 {
+			rstate = rstate[0 : len(rstate)-1]
 		}
 	}
 	return PUTRecentStatesToLedger(stub, rstate)
 }
 
-func getAssetIDFromState(state string) (string, error) {
-	var substate interface{}
-	var err error
-	//fmt.Println("getAssetIDFromState: state=[", state, "]")
-	err = json.Unmarshal([]byte(state), &substate)
-	if err != nil {
-		log.Errorf("getAssetIDFromState state unmarshal to AssetID failed: %s", err)
-		return "", err
-	}
-	//fmt.Println("getAssetIDFromState: unmarshalled state=[", prettyPrint(substate), "]")
-	assetID, found := st.GetObjectAsString(substate, "common.assetID")
-	if !found || len(assetID) == 0 {
-		err = errors.New("getAssetIDFromState common.assetID is missing or blank")
-		log.Error(err)
-		return "", err
-	}
-	return assetID, nil
-}
-
 func findAssetInRecent(assetID string, rstate RecentStates) (int, error) {
 	// returns -1 to signify not found (or error)
-	for i := 0; i < len(rstate.RecentStates); i++ {
-		assetID2, err := getAssetIDFromState(rstate.RecentStates[i])
-		if err != nil {
-			log.Errorf("findAssetInRecent get assetID from state failed row=%d entry=%s", i, rstate.RecentStates[i])
-			return -1, err
-		}
-		if assetID2 == assetID {
+	for i := 0; i < len(rstate); i++ {
+		if rstate[i].AssetKey == assetID {
 			log.Debugf("findAssetInRecent found assetID %s at position %d in recent states", assetID, i)
 			return i, nil
 		}
@@ -199,29 +168,11 @@ func findAssetInRecent(assetID string, rstate RecentStates) (int, error) {
 	return -1, nil
 }
 
-func readRecentStates(stub *shim.ChaincodeStub) ([]byte, error) {
-	var err error
-	var rstate RecentStates
-	var rstateOut = make([]interface{}, 0, MaxRecentStates)
-
-	// Get the recent states from the ledger
-	rstate, err = GETRecentStatesFromLedger(stub)
+// ReadRecentStates returns the marshaled recent states from the ledger
+func ReadRecentStates(stub *shim.ChaincodeStub) ([]byte, error) {
+	r, err := GETRecentStatesFromLedger(stub)
 	if err != nil {
 		return nil, err
 	}
-	for i := 0; i < len(rstate.RecentStates); i++ {
-		var obj interface{}
-		err = json.Unmarshal([]byte(rstate.RecentStates[i]), &obj)
-		if err != nil {
-			log.Errorf("findAssetInRecent JSON unmarshal of entry %d failed [%#v]", i, rstate.RecentStates[i])
-			return nil, err
-		}
-		rstateOut = append(rstateOut, obj)
-	}
-	rsBytes, err := json.Marshal(rstateOut)
-	if err != nil {
-		log.Errorf("readRecentStates JSON marshal of result failed [%#v]", rstate.RecentStates)
-		return nil, err
-	}
-	return rsBytes, nil
+	return json.Marshal(r)
 }

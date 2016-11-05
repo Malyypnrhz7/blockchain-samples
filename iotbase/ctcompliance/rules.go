@@ -26,6 +26,7 @@ Kim Letkeman - Initial Contribution
 //                aviation contract v4.2sa
 // KL 29 Aug 2016 Add HARDLANDING rule for aviation v4.4
 // KL 02 Nov 2016 Genericize and move to ctalerts package
+//                Routing by asset class
 // ************************************
 
 package ctalerts
@@ -33,16 +34,26 @@ package ctalerts
 import (
 	"fmt"
 	"github.com/hyperledger/fabric/core/chaincode/shim"
+	as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
 	cf "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctconfig"
 	st "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctstate"
 	"github.com/op/go-logging"
 )
 
-// Logger for the ctstate package
-var log = logging.MustGetLogger("alrt")
+// Logger for the ctrules package
+var log = logging.MustGetLogger("cmpl")
+
+// router
+type AssetRule func (a* AssetClass) rule ([]string, err)
+type AssetRuleArray []AssetRule
+
+var ruleRouter map[AssetClass]AssetRuleArray = make(map[string]AssetRuleArray, 0)
+
+// AddRule
+func (c AssetClass) AddRule
 
 // ExecuteRules executes all registered rules, returning true is there is an active alert
-func ExecuteRules(stub *shim.ChaincodeStub, eventName string, alerts *AlertStatus, state interface{}, event interface{}) (map[string]interface{}, bool, error) {
+func ExecuteRules(stub *shim.ChaincodeStub, a as.Asset) (map[string]interface{}, bool, error) {
 	log.Debugf("Executing rules input: %+v", *alerts)
 	// transform external to internal for easy alert status processing
 	var internal = (*alerts).asAlertStatusInternal()
