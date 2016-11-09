@@ -14,8 +14,7 @@ Contributors:
 Kim Letkeman - Initial Contribution
 */
 
-// v1 KL 10 Aug 2016 Add filters to queries to enable powerful searching
-// v2 KL 02 Nov 2016 new package ctasset
+// v0.1 KL -- new iot chaincode platform
 
 package ctasset
 

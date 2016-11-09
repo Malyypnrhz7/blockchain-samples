@@ -14,20 +14,9 @@ Contributors:
 Kim Letkeman - Initial Contribution
 */
 
-// ************************************
-// Alerts package
-// KL 16 Feb 2016 Initial alert package
-// KL 22 Feb 2016 add AllClear method and associated constant
-// KL 18 Apr 2016 Adapt new external JSON alerts (names instead of booleans) from orig 3.1/4.0
-// KL 28 Jun 2016 Remove OVERTEMP and add ACHECK and BCHECK
-// v4.4 Aviation
-// KL 29 Aug 2016 Add HARDLANDING alert and inspection action
-// KL 02 Nov 2016 Genericize and move to ctalerts package
-// ************************************
+// v0.1 KL -- new iot chaincode platform
 
-package ctalerts
-
-import ()
+package ctrules
 
 // Alerts exists so that strict type checking can be applied
 type Alerts int32
