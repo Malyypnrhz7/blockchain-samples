@@ -16,21 +16,14 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctstate
+package iotcontractplatform
 
 import (
 	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
-
-	"github.com/hyperledger/fabric/core/chaincode/shim"
 )
-
-var log = shim.NewLogger("maps")
-
-// Enabled is false by default, import it into your main and set it to true
-var Enabled bool
 
 // AsMap does its best to interpret or cast the incoming generic to map[string]interface{}
 func AsMap(obj interface{}) (toMap map[string]interface{}, ok bool) {

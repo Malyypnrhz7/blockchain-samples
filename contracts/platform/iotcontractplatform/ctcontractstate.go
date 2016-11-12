@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctconfig
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -24,7 +24,6 @@ import (
 	"fmt"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
 )
 
 // CONTRACTSTATEKEY is used to store contract state, including version, nickname and activeAssets
@@ -37,8 +36,6 @@ type ContractState struct {
 	Nickname string `json:"nickname"`
 }
 
-var log = shim.NewLogger("cstt")
-
 // GETContractStateFromLedger retrieves state from ledger and returns to caller
 func GETContractStateFromLedger(stub shim.ChaincodeStubInterface) (ContractState, error) {
 	var err error
@@ -49,12 +46,12 @@ func GETContractStateFromLedger(stub shim.ChaincodeStubInterface) (ContractState
 		log.Notice(err)
 		return ContractState{}, err
 	}
-	if len(contractStateBytes) == 0 {
-		err = errors.New("GETContractStateFromLedger returned length 0")
+	if contractStateBytes == nil || len(contractStateBytes) == 0 {
+		err = errors.New("GETContractStateFromLedger contract state does not exist")
 		log.Notice(err)
 		return ContractState{}, err
 	}
-	// apparently, this blockchain instance is being reloaded, has the version changed?
+	// this contract instance is being reloaded
 	err = json.Unmarshal(contractStateBytes, &state)
 	if err != nil {
 		err = fmt.Errorf("Unmarshal failed for contract state: %s", err)
@@ -161,6 +158,6 @@ var initContract = func(stub shim.ChaincodeStubInterface, args []string) ([]byte
 }
 
 func init() {
-	as.AddRoute("readContractState", "query", as.SystemClass, readContractState)
-	as.AddRoute("initContract", "deploy", as.SystemClass, initContract)
+	AddRoute("readContractState", "query", SystemClass, readContractState)
+	AddRoute("initContract", "deploy", SystemClass, initContract)
 }

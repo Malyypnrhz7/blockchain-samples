@@ -17,7 +17,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package cthistory
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -27,12 +27,6 @@ import (
 
 // Changing to prepend history key so that an asset's history is separated from it's
 // current state.
-
-// Logger for the cthistory package
-var log = shim.NewLogger("hist")
-
-// Enabled is false by default, import it into your main and set it to true
-var Enabled bool
 
 // STATEHISTORYKEY is used to separate history from current asset state and is prepended
 // to the assetID

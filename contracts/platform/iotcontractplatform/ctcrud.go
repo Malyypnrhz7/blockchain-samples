@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctasset
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -25,7 +25,6 @@ import (
 	"time"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	st "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctstate"
 )
 
 // **************************************************
@@ -43,7 +42,7 @@ var SystemClass = AssetClass{
 // definition says it is. This function creates the world state representation by
 // prepending the Prefix to it.
 func (a *Asset) getAssetKey() (string, error) {
-	assetID, found := st.GetObjectAsString(a.EventIn, a.Class.AssetIDPath)
+	assetID, found := GetObjectAsString(a.EventIn, a.Class.AssetIDPath)
 	if !found {
 		err := fmt.Errorf("getAssetID: %s not found", a.Class.AssetIDPath)
 		log.Errorf(err.Error())
@@ -110,7 +109,7 @@ func (a *Asset) unmarshallEventIn(stub shim.ChaincodeStubInterface, args []strin
 		return err
 	}
 
-	amap, found := st.AsMap(event)
+	amap, found := AsMap(event)
 	if !found {
 		err := fmt.Errorf("%s arg is not a map shape", a.Class)
 		log.Errorf(err.Error())
@@ -221,42 +220,11 @@ func (a *Asset) addTXNTimestampToState(stub shim.ChaincodeStubInterface) error {
 	return nil
 }
 
-// Executes the rules engine and returns the updated state.
-func (a *Asset) handleAlertsAndRules(stub shim.ChaincodeStubInterface) error {
-	// al := alerts.NewAlertStatus()
-	// al, found := st.GetObject(amstate, "alerts") // is there an existing alert state?
-	// if found {
-	//     log.Debugf("updateAsset Found existing alerts state: %s", al)
-	//     alerts = a.AlertStatusFromMap(al.(map[string]interface{}), alerts)
-	// }
-	// // important: rules need access to the entire calculated state
-	// amstate, alertactive, err := a.ExecuteRules(stub, eventName, &alerts, amstate, amargsMap)
-	// if err != nil {
-	//     err = fmt.Errorf("%s: event %s has rules engine failure: %s", caller, eventName, err)
-	//     log.Errorf(err.Error())
-	//     return nil, err
-	// }
-	// if alertactive {
-	//     log.Debugf("%s: event %s assetID %s is noncompliant", caller, eventName, assetID)
-	//     amstate["alerts"] = alerts
-	//     amstate["compliant"] = false
-	// } else {
-	//     if alerts.AllClear() {
-	//         // all false, no need to appear
-	//         delete(amstate, "alerts")
-	//     } else {
-	//         amstate["alerts"] = alerts
-	//     }
-	//     amstate["compliant"] = true
-	// }
-	return nil
-}
-
 // ********** property injection implementation
 func (a *Asset) injectProps(qprops []QPropNV) error {
 	var ok bool
 	for _, qp := range qprops {
-		ok = st.PutObject(a.State, qp.QProp, qp.Value)
+		ok = PutObject(a.State, qp.QProp, qp.Value)
 		if !ok {
 			err := fmt.Errorf("injectProps->putObject failed to put %s:%s to state %#v", qp.QProp, qp.Value, a)
 			log.Errorf(err.Error())

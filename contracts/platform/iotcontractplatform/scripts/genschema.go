@@ -28,6 +28,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -408,34 +409,43 @@ func generateGoObjectModel(schema map[string]interface{}, config Config) {
 	}
 }
 
+var configFile string
+
+func init() {
+	const (
+		defaultConfigFile = "generate.json"
+		usage             = "specify your schema generation config file name, default is generate.json"
+	)
+	flag.StringVar(&configFile, "configFile", defaultConfigFile, usage)
+	flag.StringVar(&configFile, "cf", defaultConfigFile, usage+" (shorthand)")
+}
+
 // Reads payloadschema.json api file
 // encodes as a string literal in payloadschema.go
 func main() {
 
 	var regReadSamples = `
-	var readAssetSamples as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	var readAssetSamples iot.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 		return []byte(samples), nil
 	}
 
 	func init() {
-		as.AddRoute("readAssetSamples", "query", as.SystemClass, readAssetSamples)
+		iot.AddRoute("readAssetSamples", "query", iot.SystemClass, readAssetSamples)
 	}
 	`
 	var regReadSchemas = `
-	var readAssetSchemas as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	var readAssetSchemas iot.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 		return []byte(schemas), nil
 	}
 	func init() {
-		as.AddRoute("readAssetSchemas", "query", as.SystemClass, readAssetSchemas)
+		iot.AddRoute("readAssetSchemas", "query", iot.SystemClass, readAssetSchemas)
 	}
 	`
 	var imports = `
 	import (
 		"github.com/hyperledger/fabric/core/chaincode/shim"
-		as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
-	)`
-
-	var configFileName = "generate.json"
+		iot "github.com/ibm-watson-iot/blockchain-samples/contracts/platform/iotcontractplatform"
+)`
 
 	var api string
 	var line = 1
@@ -443,8 +453,7 @@ func main() {
 	var offsets [5000]int
 
 	// read the configuration from the json file
-	filename, _ := filepath.Abs("./" + configFileName)
-	//fmt.Printf("JSON CONFIG FILEPATH:\n   %s\n", filename)
+	filename, _ := filepath.Abs("./" + configFile)
 	jsonFile, err := ioutil.ReadFile(filename)
 	if err != nil {
 		fmt.Println("error reading json file")

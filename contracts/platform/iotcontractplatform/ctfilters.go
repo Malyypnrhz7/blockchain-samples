@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctasset
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -24,7 +24,6 @@ import (
 	"strconv"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	st "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctstate"
 )
 
 // MatchType denotes how a filter should operate.
@@ -126,11 +125,11 @@ func matchNone(a *Asset, filter StateFilter) bool {
 }
 
 func performOneMatch(obj *map[string]interface{}, prop QPropNV) bool {
-	o, found := st.GetObject(obj, prop.QProp)
+	o, found := GetObject(obj, prop.QProp)
 	if found {
 		switch t := o.(type) {
 		case []interface{}:
-			return st.Contains(o, prop.Value)
+			return Contains(o, prop.Value)
 		case string:
 			return o.(string) == prop.Value
 		case float64:

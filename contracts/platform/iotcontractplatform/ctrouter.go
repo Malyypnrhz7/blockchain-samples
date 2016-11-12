@@ -16,9 +16,10 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctasset
+package iotcontractplatform
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
@@ -133,4 +134,23 @@ func Query(stub shim.ChaincodeStubInterface, function string, args []string) ([]
 		return nil, err
 	}
 	return result, nil
+}
+
+// readAllRoutes shows all registered routes
+var readAllRoutes = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	type RoutesOut struct {
+		Routes []ChaincodeRoute `json:"routes"`
+	}
+	var r = RoutesOut{
+		make([]ChaincodeRoute, 0, len(router)),
+	}
+	for _, route := range router {
+		r.Routes = append(r.Routes, route)
+	}
+	return json.Marshal(r)
+}
+
+func init() {
+	AddRoute("readRecentStates", "query", SystemClass, readRecentStates)
+	AddRoute("readAllRoutes", "query", SystemClass, readAllRoutes)
 }

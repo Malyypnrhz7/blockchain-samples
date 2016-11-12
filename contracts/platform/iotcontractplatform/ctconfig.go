@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctconfig
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -25,14 +25,18 @@ import (
 	"time"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
 )
 
-// Enabled is false by default, import it into your main and set it to true
-var Enabled bool
+var log = shim.NewLogger("iotcontractplatform")
+
+// SetContractLogger allows the whole package to be loaded at startup and to share a
+// single chaincode logger
+func SetContractLogger(logger *shim.ChaincodeLogger) {
+	log = logger
+}
 
 // readWorldState read everything in the database for debugging purposes ...
-var readWorldState as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+var readWorldState ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 	var err error
 	var results map[string]interface{}
 	var state interface{}
@@ -74,7 +78,7 @@ var readWorldState as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, arg
 }
 
 // deleteWorldState clear everything out from the database for DEBUGGING purposes ...
-var deleteWorldState as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+var deleteWorldState ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 	// obtain the current contract config and reinitialize the contract later as if just
 	// deployed (saves developer time)
 	cstate, _ := GETContractStateFromLedger(stub)
@@ -109,7 +113,7 @@ var deleteWorldState as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, a
 	return nil, nil
 }
 
-var setLoggingLevel as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+var setLoggingLevel ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 	type LogLevelArg struct {
 		Level string `json:"logLevel"`
 	}
@@ -158,7 +162,7 @@ type CreateOnUpdate struct {
 // ************************************
 // setCreateOnUpdate
 // ************************************
-var setCreateOnUpdate as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+var setCreateOnUpdate ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 	var createOnUpdate CreateOnUpdate
 	var err error
 	if len(args) != 1 {
@@ -198,8 +202,8 @@ func PUTcreateOnUpdate(stub shim.ChaincodeStubInterface, createOnUpdate CreateOn
 	return nil
 }
 
-// canCreateOnUpdate retrieves the setting from the ledger and returns it to the calling function
-func canCreateOnUpdate(stub shim.ChaincodeStubInterface) bool {
+// CanCreateOnUpdate retrieves the setting from the ledger and returns it to the calling function
+func CanCreateOnUpdate(stub shim.ChaincodeStubInterface) bool {
 	var createOnUpdate CreateOnUpdate
 	createOnUpdateBytes, err := stub.GetState("CreateOnUpdate")
 	if err != nil {
@@ -217,8 +221,8 @@ func canCreateOnUpdate(stub shim.ChaincodeStubInterface) bool {
 }
 
 func init() {
-	as.AddRoute("deleteWorldState", "invoke", as.SystemClass, deleteWorldState)
-	as.AddRoute("readWorldState", "query", as.SystemClass, readWorldState)
-	as.AddRoute("setLoggingLevel", "invoke", as.SystemClass, setLoggingLevel)
-	as.AddRoute("setCreateOnUpdate", "invoke", as.SystemClass, setCreateOnUpdate)
+	AddRoute("deleteWorldState", "invoke", SystemClass, deleteWorldState)
+	AddRoute("readWorldState", "query", SystemClass, readWorldState)
+	AddRoute("setLoggingLevel", "invoke", SystemClass, setLoggingLevel)
+	AddRoute("setCreateOnUpdate", "invoke", SystemClass, setCreateOnUpdate)
 }

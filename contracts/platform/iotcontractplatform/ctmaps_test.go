@@ -19,7 +19,7 @@ Kim Letkeman - Initial Contribution
 // KL 02 Nov 2016 add to package ctstate
 // ************************************
 
-package ctstate
+package iotcontractplatform
 
 import (
 	"encoding/json"

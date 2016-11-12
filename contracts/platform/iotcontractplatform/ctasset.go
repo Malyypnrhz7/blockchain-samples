@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctasset
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -25,11 +25,7 @@ import (
 	"time"
 
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	st "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctstate"
 )
-
-// Enabled is false by default, import it into your main and set it to true
-var Enabled bool
 
 // InvokeEvent carries the event that is to be set upon exit from the chaincode
 type InvokeEvent struct {
@@ -47,7 +43,7 @@ type AssetClass struct {
 // NewAsset create an instance of an asset class
 func (c AssetClass) NewAsset() Asset {
 	var a = Asset{
-		c, "", nil, nil, "", "", nil, nil, nil, true,
+		c, "", nil, nil, "", "", nil, nil, AlertNameArray(make([]AlertName, 0)), true,
 	}
 	return a
 }
@@ -62,31 +58,28 @@ func (c AssetClass) String() string {
 // Asset is a type that holds all information about an asset, including its name,
 // its world state prefix, and the qualified property name that is its assetID
 type Asset struct {
-	Class      AssetClass              `json:"assetclass"` // this asset's class
-	AssetKey   string                  `json:"assetkey"`   // world state key prefixed
-	State      *map[string]interface{} `json:"state"`      // current state
-	EventIn    *map[string]interface{} `json:"eventin"`    // most recent event
-	FunctionIn string                  `json:"functionin"` // function that created this state
-	TXNID      string                  `json:"txnid"`      // transaction UUID linking back to blockchain
-	TXNTS      *time.Time              `json:"txnts"`      // transaction timestamp matching blockchain
-	EventOut   *InvokeEvent            `json:"eventout"`   // event (if any) emitted upon exit from the invoke
-	Alerts     *[]string               `json:"alerts"`     // array of active alerts
-	Compliant  bool                    `json:"compliant"`  // true if the asset complies with the contract terms
+	Class        AssetClass              `json:"assetclass"`         // this asset's class
+	AssetKey     string                  `json:"assetkey"`           // world state key prefixed
+	State        *map[string]interface{} `json:"state"`              // current state
+	EventIn      *map[string]interface{} `json:"eventin"`            // most recent event
+	FunctionIn   string                  `json:"functionin"`         // function that created this state
+	TXNID        string                  `json:"txnid"`              // transaction UUID linking back to blockchain
+	TXNTS        *time.Time              `json:"txnts,omitempty"`    // transaction timestamp matching blockchain
+	EventOut     *InvokeEvent            `json:"eventout,omitempty"` // event (if any) emitted upon exit from the invoke
+	AlertsActive AlertNameArray          `json:"alerts,omitempty"`   // array of active alerts
+	Compliant    bool                    `json:"compliant"`          // true if the asset complies with the contract terms
 }
 
 // AssetArray is an array of assets, used by read all, recent states, history, etc.
 type AssetArray []Asset
 
 func (a Asset) String() string {
-	return st.PrettyPrint(a)
+	return PrettyPrint(a)
 }
 
 func (aa AssetArray) String() string {
-	return st.PrettyPrint(aa)
+	return PrettyPrint(aa)
 }
-
-// Logger for the ctstate package
-var log = shim.NewLogger("asst")
 
 // CreateAsset inializes a new asset and stores it in world state
 func (c *AssetClass) CreateAsset(stub shim.ChaincodeStubInterface, args []string, caller string, inject []QPropNV) ([]byte, error) {
@@ -117,7 +110,7 @@ func (c *AssetClass) CreateAsset(stub shim.ChaincodeStubInterface, args []string
 	}
 
 	// copy the event into a new state
-	astate := st.DeepMergeMap(*a.EventIn, make(map[string]interface{}))
+	astate := DeepMergeMap(*a.EventIn, make(map[string]interface{}))
 	a.State = &astate
 	if err := a.addTXNTimestampToState(stub); err != nil {
 		err = fmt.Errorf("CreateAsset for class %s failed to add txn timestamp for %s, err is %s", c.Name, a.AssetKey, err)
@@ -136,13 +129,13 @@ func (c *AssetClass) CreateAsset(stub shim.ChaincodeStubInterface, args []string
 			return nil, err
 		}
 	}
-	if err := a.handleAlertsAndRules(stub); err != nil {
+	if err := a.ExecuteRules(stub); err != nil {
 		err = fmt.Errorf("CreateAsset for class %s failed in rules engine for %s, err is %s", c.Name, a.AssetKey, err)
 		log.Errorf(err.Error())
 		return nil, err
 	}
 	if err := a.putMarshalledState(stub); err != nil {
-		err = fmt.Errorf("CreateAsset for class %s failed to to marshall for %s, err is %s", c.Name, a.AssetKey, err)
+		err = fmt.Errorf("CreateAsset for class %s failed to marshall for %s, err is %s", c.Name, a.AssetKey, err)
 		log.Errorf(err.Error())
 		return nil, err
 	}
@@ -188,7 +181,7 @@ func (c *AssetClass) UpdateAsset(stub shim.ChaincodeStubInterface, args []string
 	a.FunctionIn = arg.FunctionIn
 
 	// merge the event into the state
-	astate := st.DeepMergeMap(*a.EventIn, *a.State)
+	astate := DeepMergeMap(*a.EventIn, *a.State)
 	a.State = &astate
 
 	if err := a.addTXNTimestampToState(stub); err != nil {
@@ -208,7 +201,7 @@ func (c *AssetClass) UpdateAsset(stub shim.ChaincodeStubInterface, args []string
 			return nil, err
 		}
 	}
-	if err := a.handleAlertsAndRules(stub); err != nil {
+	if err := a.ExecuteRules(stub); err != nil {
 		err = fmt.Errorf("UpdateAsset for class %s failed in rules engine for %s, err is %s", c.Name, a.AssetKey, err)
 		log.Errorf(err.Error())
 		return nil, err
@@ -227,13 +220,13 @@ func (c *AssetClass) DeleteAsset(stub shim.ChaincodeStubInterface, args []string
 	var arg = c.NewAsset()
 
 	if err := arg.unmarshallEventIn(stub, args); err != nil {
-		err := fmt.Errorf("DeleteAsset for class %s could not unmarshall, err is %s", c.Name, err)
+		err := fmt.Errorf("ReadAsset for class %s could not unmarshall, err is %s", c.Name, err)
 		log.Errorf(err.Error())
 		return nil, err
 	}
 	assetKey, err := arg.getAssetKey()
 	if err != nil {
-		err = fmt.Errorf("DeleteAsset for class %s could not find id at %s, err is %s", c.Name, c.AssetIDPath, err)
+		err = fmt.Errorf("ReadAsset for class %s could not find id at %s, err is %s", c.Name, c.AssetIDPath, err)
 		log.Errorf(err.Error())
 		return nil, err
 	}
@@ -273,9 +266,9 @@ func (c *AssetClass) DeleteAllAssets(stub shim.ChaincodeStubInterface, args []st
 			return nil, err
 		}
 		if len(filter.Entries) == 0 || state.Filter(filter) {
-			err = stub.DelState(key)
+			err = removeOneAssetFromWorldState(stub, key)
 			if err != nil {
-				err = fmt.Errorf("DeleteAllAssets DELSTate for asset %s failed: %s", key, err)
+				err = fmt.Errorf("DeleteAllAssets removeOneAssetFromWorldState for asset %s failed: %s", key, err)
 				log.Errorf(err.Error())
 				return nil, err
 			}
@@ -324,7 +317,7 @@ func (c *AssetClass) DeletePropertiesFromAsset(stub shim.ChaincodeStubInterface,
 	a.FunctionIn = arg.FunctionIn
 
 	var qprops []string
-	qprops, found := st.GetObjectAsStringArray(arg.EventIn, "qprops")
+	qprops, found := GetObjectAsStringArray(arg.EventIn, "qprops")
 	if !found {
 		err = fmt.Errorf("deletePropertiesFromAsset asset %s has no qprops argument or qprops not a string array", assetKey)
 		log.Errorf(err.Error())
@@ -333,7 +326,7 @@ func (c *AssetClass) DeletePropertiesFromAsset(stub shim.ChaincodeStubInterface,
 
 	// remove qualified properties from state
 	for _, p := range qprops {
-		_ = st.RemoveObject(a.State, p)
+		_ = RemoveObject(a.State, p)
 	}
 
 	if err := a.addTXNTimestampToState(stub); err != nil {
@@ -353,7 +346,7 @@ func (c *AssetClass) DeletePropertiesFromAsset(stub shim.ChaincodeStubInterface,
 			return nil, err
 		}
 	}
-	if err := a.handleAlertsAndRules(stub); err != nil {
+	if err := a.ExecuteRules(stub); err != nil {
 		err = fmt.Errorf("CreateAsset for class %s failed in rules engine for %s, err is %s", c.Name, a.AssetKey, err)
 		log.Errorf(err.Error())
 		return nil, err
@@ -470,7 +463,7 @@ func (c AssetClass) ReadAllAssetsUnmarshalled(stub shim.ChaincodeStubInterface, 
 //     }
 //     // is count present?
 //     var olen int
-//     countBytes, found := st.GetObject(argsMap, "count")
+//     countBytes, found := GetObject(argsMap, "count")
 //     if found {
 //         olen = int(countBytes.(float64))
 //     }

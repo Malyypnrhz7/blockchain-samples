@@ -13,7 +13,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "init"
+                                "initContract"
                             ]
                         },
                         "args": {
@@ -42,7 +42,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "createAsset"
+                                "createAssetContainer"
                             ]
                         },
                         "args": {
@@ -68,7 +68,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "updateAsset"
+                                "updateAssetContainer"
                             ]
                         },
                         "args": {
@@ -94,7 +94,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "deleteAsset"
+                                "deleteAssetContainer"
                             ]
                         },
                         "args": {
@@ -125,7 +125,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "deletePropertiesFromAsset"
+                                "deletePropertiesFromAssetContainer"
                             ]
                         },
                         "args": {
@@ -157,7 +157,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "deleteAllAssets"
+                                "deleteAllAssetsContainer"
                             ]
                         },
                         "args": {
@@ -178,7 +178,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "readAsset"
+                                "readAssetContainer"
                             ]
                         },
                         "args": {
@@ -213,7 +213,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "readAllAssets"
+                                "readAllAssetsContainer"
                             ]
                         },
                         "args": {
@@ -237,7 +237,7 @@
                         "function": {
                             "type": "string",
                             "enum": [
-                                "readAssetHistory"
+                                "readAssetHistoryContainer"
                             ]
                         },
                         "args": {
@@ -325,6 +325,28 @@
                             "type": "string",
                             "enum": [
                                 "readRecentStates"
+                            ]
+                        },
+                        "args": {
+                            "type": "array",
+                            "items": {},
+                            "minItems": 0,
+                            "maxItems": 0
+                        },
+                        "result": {
+                            "$ref": "#/definitions/containerstatearray"
+                        }
+                    }
+                },
+                "readAllRoutes": {
+                    "type": "object",
+                    "description": "Returns an array of registered API calls by function (debugging)",
+                    "properties": {
+                        "method": "query",
+                        "function": {
+                            "type": "string",
+                            "enum": [
+                                "readAllRoutes"
                             ]
                         },
                         "args": {
@@ -545,6 +567,10 @@
                 "devicetimestamp": {
                     "type": "string",
                     "description": "A timestamp recoded by the device that sent the current event"
+                },
+                "deviceID": {
+                    "type": "string",
+                    "description": "A unique identifier for the device that sent the current event"
                 },
                 "location": {
                     "$ref": "#/definitions/geo"

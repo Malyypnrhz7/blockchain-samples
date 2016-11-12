@@ -3,8 +3,8 @@ package main
 
 	import (
 		"github.com/hyperledger/fabric/core/chaincode/shim"
-		as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
-	)
+		iot "github.com/ibm-watson-iot/blockchain-samples/contracts/platform/iotcontractplatform"
+)
 
 var schemas = `
 
@@ -46,6 +46,10 @@ var schemas = `
                                                 "minItems": 0,
                                                 "type": "array"
                                             },
+                                            "deviceID": {
+                                                "description": "A unique identifier for the device that sent the current event",
+                                                "type": "string"
+                                            },
                                             "devicetimestamp": {
                                                 "description": "A timestamp recoded by the device that sent the current event",
                                                 "type": "string"
@@ -84,7 +88,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "createAsset"
+                        "createAssetContainer"
                     ],
                     "type": "string"
                 },
@@ -134,7 +138,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "deleteAllAssets"
+                        "deleteAllAssetsContainer"
                     ],
                     "type": "string"
                 },
@@ -166,7 +170,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "deleteAsset"
+                        "deleteAssetContainer"
                     ],
                     "type": "string"
                 },
@@ -198,7 +202,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "deletePropertiesFromAsset"
+                        "deletePropertiesFromAssetContainer"
                     ],
                     "type": "string"
                 },
@@ -249,7 +253,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "init"
+                        "initContract"
                     ],
                     "type": "string"
                 },
@@ -299,7 +303,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "readAllAssets"
+                        "readAllAssetsContainer"
                     ],
                     "type": "string"
                 },
@@ -370,6 +374,10 @@ var schemas = `
                                                                 },
                                                                 "minItems": 0,
                                                                 "type": "array"
+                                                            },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
                                                             },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
@@ -461,6 +469,10 @@ var schemas = `
                                                                 "minItems": 0,
                                                                 "type": "array"
                                                             },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
+                                                            },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
                                                                 "type": "string"
@@ -537,7 +549,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "readAsset"
+                        "readAssetContainer"
                     ],
                     "type": "string"
                 },
@@ -604,6 +616,10 @@ var schemas = `
                                                     },
                                                     "minItems": 0,
                                                     "type": "array"
+                                                },
+                                                "deviceID": {
+                                                    "description": "A unique identifier for the device that sent the current event",
+                                                    "type": "string"
                                                 },
                                                 "devicetimestamp": {
                                                     "description": "A timestamp recoded by the device that sent the current event",
@@ -695,6 +711,10 @@ var schemas = `
                                                     "minItems": 0,
                                                     "type": "array"
                                                 },
+                                                "deviceID": {
+                                                    "description": "A unique identifier for the device that sent the current event",
+                                                    "type": "string"
+                                                },
                                                 "devicetimestamp": {
                                                     "description": "A timestamp recoded by the device that sent the current event",
                                                     "type": "string"
@@ -772,7 +792,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "readAssetHistory"
+                        "readAssetHistoryContainer"
                     ],
                     "type": "string"
                 },
@@ -843,6 +863,10 @@ var schemas = `
                                                                 },
                                                                 "minItems": 0,
                                                                 "type": "array"
+                                                            },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
                                                             },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
@@ -933,6 +957,10 @@ var schemas = `
                                                                 },
                                                                 "minItems": 0,
                                                                 "type": "array"
+                                                            },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
                                                             },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
@@ -1069,6 +1097,10 @@ var schemas = `
                                                                 "minItems": 0,
                                                                 "type": "array"
                                                             },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
+                                                            },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
                                                                 "type": "string"
@@ -1158,6 +1190,10 @@ var schemas = `
                                                                 },
                                                                 "minItems": 0,
                                                                 "type": "array"
+                                                            },
+                                                            "deviceID": {
+                                                                "description": "A unique identifier for the device that sent the current event",
+                                                                "type": "string"
                                                             },
                                                             "devicetimestamp": {
                                                                 "description": "A timestamp recoded by the device that sent the current event",
@@ -1324,6 +1360,10 @@ var schemas = `
                                                 "minItems": 0,
                                                 "type": "array"
                                             },
+                                            "deviceID": {
+                                                "description": "A unique identifier for the device that sent the current event",
+                                                "type": "string"
+                                            },
                                             "devicetimestamp": {
                                                 "description": "A timestamp recoded by the device that sent the current event",
                                                 "type": "string"
@@ -1362,7 +1402,7 @@ var schemas = `
                 },
                 "function": {
                     "enum": [
-                        "updateAsset"
+                        "updateAssetContainer"
                     ],
                     "type": "string"
                 },
@@ -1401,6 +1441,10 @@ var schemas = `
                             },
                             "minItems": 0,
                             "type": "array"
+                        },
+                        "deviceID": {
+                            "description": "A unique identifier for the device that sent the current event",
+                            "type": "string"
                         },
                         "devicetimestamp": {
                             "description": "A timestamp recoded by the device that sent the current event",
@@ -1494,6 +1538,10 @@ var schemas = `
                                             "minItems": 0,
                                             "type": "array"
                                         },
+                                        "deviceID": {
+                                            "description": "A unique identifier for the device that sent the current event",
+                                            "type": "string"
+                                        },
                                         "devicetimestamp": {
                                             "description": "A timestamp recoded by the device that sent the current event",
                                             "type": "string"
@@ -1583,6 +1631,10 @@ var schemas = `
                                             },
                                             "minItems": 0,
                                             "type": "array"
+                                        },
+                                        "deviceID": {
+                                            "description": "A unique identifier for the device that sent the current event",
+                                            "type": "string"
                                         },
                                         "devicetimestamp": {
                                             "description": "A timestamp recoded by the device that sent the current event",
@@ -1694,6 +1746,10 @@ var schemas = `
                                                         "minItems": 0,
                                                         "type": "array"
                                                     },
+                                                    "deviceID": {
+                                                        "description": "A unique identifier for the device that sent the current event",
+                                                        "type": "string"
+                                                    },
                                                     "devicetimestamp": {
                                                         "description": "A timestamp recoded by the device that sent the current event",
                                                         "type": "string"
@@ -1783,6 +1839,10 @@ var schemas = `
                                                         },
                                                         "minItems": 0,
                                                         "type": "array"
+                                                    },
+                                                    "deviceID": {
+                                                        "description": "A unique identifier for the device that sent the current event",
+                                                        "type": "string"
                                                     },
                                                     "devicetimestamp": {
                                                         "description": "A timestamp recoded by the device that sent the current event",
@@ -1898,6 +1958,10 @@ var schemas = `
                                                     "minItems": 0,
                                                     "type": "array"
                                                 },
+                                                "deviceID": {
+                                                    "description": "A unique identifier for the device that sent the current event",
+                                                    "type": "string"
+                                                },
                                                 "devicetimestamp": {
                                                     "description": "A timestamp recoded by the device that sent the current event",
                                                     "type": "string"
@@ -1988,6 +2052,10 @@ var schemas = `
                                                     "minItems": 0,
                                                     "type": "array"
                                                 },
+                                                "deviceID": {
+                                                    "description": "A unique identifier for the device that sent the current event",
+                                                    "type": "string"
+                                                },
                                                 "devicetimestamp": {
                                                     "description": "A timestamp recoded by the device that sent the current event",
                                                     "type": "string"
@@ -2068,6 +2136,10 @@ var schemas = `
                     "minItems": 0,
                     "type": "array"
                 },
+                "deviceID": {
+                    "description": "A unique identifier for the device that sent the current event",
+                    "type": "string"
+                },
                 "devicetimestamp": {
                     "description": "A timestamp recoded by the device that sent the current event",
                     "type": "string"
@@ -2123,10 +2195,10 @@ var schemas = `
 }`
 
 
-	var readAssetSchemas as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	var readAssetSchemas iot.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 		return []byte(schemas), nil
 	}
 	func init() {
-		as.AddRoute("readAssetSchemas", "query", as.SystemClass, readAssetSchemas)
+		iot.AddRoute("readAssetSchemas", "query", iot.SystemClass, readAssetSchemas)
 	}
 	

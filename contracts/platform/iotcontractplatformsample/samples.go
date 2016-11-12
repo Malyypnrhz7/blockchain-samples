@@ -3,8 +3,8 @@ package main
 
 	import (
 		"github.com/hyperledger/fabric/core/chaincode/shim"
-		as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
-	)
+		iot "github.com/ibm-watson-iot/blockchain-samples/contracts/platform/iotcontractplatform"
+)
 
 var samples = `
 
@@ -19,6 +19,7 @@ var samples = `
                     "V": "carpe noctem"
                 }
             ],
+            "deviceID": "A unique identifier for the device that sent the current event",
             "devicetimestamp": "A timestamp recoded by the device that sent the current event",
             "location": {
                 "latitude": 123.456,
@@ -46,6 +47,7 @@ var samples = `
                             "V": "carpe noctem"
                         }
                     ],
+                    "deviceID": "A unique identifier for the device that sent the current event",
                     "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                     "location": {
                         "latitude": 123.456,
@@ -73,6 +75,7 @@ var samples = `
                             "V": "carpe noctem"
                         }
                     ],
+                    "deviceID": "A unique identifier for the device that sent the current event",
                     "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                     "location": {
                         "latitude": 123.456,
@@ -106,6 +109,7 @@ var samples = `
                                     "V": "carpe noctem"
                                 }
                             ],
+                            "deviceID": "A unique identifier for the device that sent the current event",
                             "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                             "location": {
                                 "latitude": 123.456,
@@ -133,6 +137,7 @@ var samples = `
                                     "V": "carpe noctem"
                                 }
                             ],
+                            "deviceID": "A unique identifier for the device that sent the current event",
                             "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                             "location": {
                                 "latitude": 123.456,
@@ -167,6 +172,7 @@ var samples = `
                                 "V": "carpe noctem"
                             }
                         ],
+                        "deviceID": "A unique identifier for the device that sent the current event",
                         "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                         "location": {
                             "latitude": 123.456,
@@ -194,6 +200,7 @@ var samples = `
                                 "V": "carpe noctem"
                             }
                         ],
+                        "deviceID": "A unique identifier for the device that sent the current event",
                         "devicetimestamp": "A timestamp recoded by the device that sent the current event",
                         "location": {
                             "latitude": 123.456,
@@ -218,6 +225,7 @@ var samples = `
                 "V": "carpe noctem"
             }
         ],
+        "deviceID": "A unique identifier for the device that sent the current event",
         "devicetimestamp": "A timestamp recoded by the device that sent the current event",
         "location": {
             "latitude": 123.456,
@@ -236,11 +244,11 @@ var samples = `
 }`
 
 
-	var readAssetSamples as.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	var readAssetSamples iot.ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
 		return []byte(samples), nil
 	}
 
 	func init() {
-		as.AddRoute("readAssetSamples", "query", as.SystemClass, readAssetSamples)
+		iot.AddRoute("readAssetSamples", "query", iot.SystemClass, readAssetSamples)
 	}
 	

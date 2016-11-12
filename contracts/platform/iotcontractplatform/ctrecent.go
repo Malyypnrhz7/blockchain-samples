@@ -16,7 +16,7 @@ Kim Letkeman - Initial Contribution
 
 // v0.1 KL -- new iot chaincode platform
 
-package ctasset
+package iotcontractplatform
 
 import (
 	"encoding/json"
@@ -103,23 +103,21 @@ func (a *Asset) PushRecentState(stub shim.ChaincodeStubInterface) error {
 		return err
 	}
 
-	// shift slice to the right
-	assetPosn, err := findAssetInRecent(a.AssetKey, rstate)
-	if err != nil {
-		return err
-	} else if assetPosn == -1 {
-		// grow if not at capacity, since this one is new
-		if len(rstate) < MaxRecentStates {
-			rstate = rstate[0 : len(rstate)+1]
-		}
-		// shift it all since not found
-		copy(rstate[1:], rstate[0:])
-	} else {
-		if len(rstate) > 1 {
-			// shift over top of the same asset, can appear only once
-			copy(rstate[1:], rstate[0:assetPosn])
-		}
+	if rstate == nil || len(rstate) == 0 {
+		rstate = make(RecentStates, 0, MaxRecentStates)
 	}
+
+	// shift slice to the right
+	assetPosn := findAssetInRecent(a.AssetKey, rstate)
+	if assetPosn == -1 {
+		// shift right
+		rstate = append(rstate, *a)
+		copy(rstate[1:MaxRecentStates], rstate[0:len(rstate)])
+	} else {
+		// shift right to close the gap
+		copy(rstate[1:], rstate[0:assetPosn])
+	}
+	// insert at the front
 	rstate[0] = *a
 	log.Debugf("pushRecentStates succeeded for asset %s", a.AssetKey)
 	return PUTRecentStatesToLedger(stub, rstate)
@@ -134,35 +132,24 @@ func RemoveAssetFromRecentStates(stub shim.ChaincodeStubInterface, assetID strin
 	if err != nil {
 		return err
 	}
-	assetPosn, err := findAssetInRecent(assetID, rstate)
-	if err != nil {
-		return err
-	} else if assetPosn == -1 {
-		// nothing to do
-		return nil
-	} else {
-		if len(rstate) > 0 {
-			// shift slice to the left to close the hole left by the asset
-			copy(rstate[assetPosn:], rstate[assetPosn+1:])
-		}
-		if len(rstate) > 0 {
-			rstate = rstate[0 : len(rstate)-1]
-		}
+	posn := findAssetInRecent(assetID, rstate)
+	if posn >= 0 {
+		rstate = append(rstate[:posn], rstate[posn+1:]...)
 	}
 	return PUTRecentStatesToLedger(stub, rstate)
 }
 
-func findAssetInRecent(assetID string, rstate RecentStates) (int, error) {
+func findAssetInRecent(assetID string, rstate RecentStates) int {
 	// returns -1 to signify not found (or error)
 	for i := 0; i < len(rstate); i++ {
 		if rstate[i].AssetKey == assetID {
 			log.Debugf("findAssetInRecent found assetID %s at position %d in recent states", assetID, i)
-			return i, nil
+			return i
 		}
 	}
 	// not found
 	log.Debugf("findAssetInRecent Did not find assetID %s in recent states", assetID)
-	return -1, nil
+	return -1
 }
 
 // readRecentStates returns the marshaled recent states from the ledger

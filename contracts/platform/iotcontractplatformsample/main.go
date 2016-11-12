@@ -20,19 +20,14 @@ package main
 
 import (
 	"github.com/hyperledger/fabric/core/chaincode/shim"
-	b "github.com/ibm-watson-iot/blockchain-samples/iotbase"
-	as "github.com/ibm-watson-iot/blockchain-samples/iotbase/ctasset"
+	iot "github.com/ibm-watson-iot/blockchain-samples/contracts/platform/iotcontractplatform"
 )
 
 // Update the path to match your configuration
-//go:generate go run /local-dev/src/github.com/ibm-watson-iot/blockchain-samples/iotbase/ctschema/genschema.go
+//go:generate go run /local-dev/src/github.com/ibm-watson-iot/blockchain-samples/contracts/platform/iotcontractplatform/scripts/genschema.go
 
 // SimpleChaincode is the receiver for all shim API
 type SimpleChaincode struct {
-}
-
-func init() {
-	b.Init()
 }
 
 // CONTRACTVERSION is mandatory to use the platform **
@@ -42,6 +37,7 @@ const CONTRACTVERSION = "0.1"
 var log = shim.NewLogger("main")
 
 func main() {
+	iot.SetContractLogger(shim.NewLogger("iotcontractsample"))
 	err := shim.Start(new(SimpleChaincode))
 	if err != nil {
 		log.Infof("ERROR starting Simple Chaincode: %s", err)
@@ -50,15 +46,15 @@ func main() {
 
 // Init is called in deploy mode and calls the router's Init function
 func (t *SimpleChaincode) Init(stub shim.ChaincodeStubInterface, function string, args []string) ([]byte, error) {
-	return as.Init(stub, function, args, CONTRACTVERSION)
+	return iot.Init(stub, function, args, CONTRACTVERSION)
 }
 
 // Invoke is called in invoke mode and calls the router's Invoke function
 func (t *SimpleChaincode) Invoke(stub shim.ChaincodeStubInterface, function string, args []string) ([]byte, error) {
-	return as.Invoke(stub, function, args)
+	return iot.Invoke(stub, function, args)
 }
 
 // Query is called in query mode and calls the router's Query function
 func (t *SimpleChaincode) Query(stub shim.ChaincodeStubInterface, function string, args []string) ([]byte, error) {
-	return as.Query(stub, function, args)
+	return iot.Query(stub, function, args)
 }
