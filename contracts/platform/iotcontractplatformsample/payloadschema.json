@@ -226,7 +226,12 @@
                         "args": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/stateFilter"
+                                "type": "object",
+                                "properties": {
+                                    "filter": {
+                                        "$ref": "#/definitions/stateFilter"
+                                    }
+                                }
                             },
                             "minItems": 0,
                             "maxItems": 1
@@ -252,22 +257,42 @@
                             "items": {
                                 "type": "object",
                                 "properties": {
-                                    "barcode": {
-                                        "$ref": "#/definitions/barcode"
+                                    "container": {
+                                        "type": "object",
+                                        "properties": {
+                                            "barcode": {
+                                                "$ref": "#/definitions/barcode"
+                                            }
+                                        },
+                                        "required": [
+                                            "barcode"
+                                        ]
                                     },
-                                    "start": {
-                                        "type": "string",
-                                        "description": "timestamp formatted yyyy-mm-dd hh:mm:ss",
-                                        "format": "date-time",
-                                        "sample": "yyyy-mm-dd hh:mm:ss"
+                                    "range": {
+                                        "type": "object",
+                                        "description": "if specified, dates must fall in between these values, inclusive",
+                                        "properties": {
+                                            "begin": {
+                                                "type": "string",
+                                                "description": "timestamp formatted yyyy-mm-dd hh:mm:ss",
+                                                "format": "date-time",
+                                                "sample": "yyyy-mm-dd hh:mm:ss"
+                                            },
+                                            "end": {
+                                                "type": "string",
+                                                "description": "timestamp formatted yyyy-mm-dd hh:mm:ss",
+                                                "format": "date-time",
+                                                "sample": "yyyy-mm-dd hh:mm:ss"
+                                            }
+                                        }
                                     },
-                                    "end": {
-                                        "type": "string",
-                                        "description": "timestamp formatted yyyy-mm-dd hh:mm:ss",
-                                        "format": "date-time",
-                                        "sample": "yyyy-mm-dd hh:mm:ss"
+                                    "filter": {
+                                        "$ref": "#/definitions/stateFilter"
                                     }
-                                }
+                                },
+                                "required": [
+                                    "container"
+                                ]
                             },
                             "minItems": 1,
                             "maxItems": 1
@@ -700,20 +725,22 @@
         },
         "stateFilter": {
             "type": "object",
-            "description": "Match mode plus array of property : value pairs",
+            "description": "Filter asset states",
             "properties": {
                 "match": {
                     "type": "string",
-                    "description": "Select match mode, missing property counts as not matched",
+                    "description": "Defines how to match properties, missing property always fails match",
                     "enum": [
-                        "ALL",
-                        "ANY",
-                        "NONE"
-                    ]
+                        "n/a",
+                        "all",
+                        "any",
+                        "none"
+                    ],
+                    "default": "n/a"
                 },
                 "select": {
                     "type": "array",
-                    "description": "Array of property : value pairs to match",
+                    "description": "Qualified property names and values match",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -723,7 +750,7 @@
                             },
                             "value": {
                                 "type": "string",
-                                "description": "Property value to be matched"
+                                "description": "Match this property value"
                             }
                         }
                     }
