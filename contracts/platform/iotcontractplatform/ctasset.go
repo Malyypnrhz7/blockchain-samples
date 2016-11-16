@@ -485,6 +485,69 @@ func (c AssetClass) ReadAllAssetsUnmarshalled(stub shim.ChaincodeStubInterface, 
 	return assets, nil
 }
 
+//********** default API ***********
+
+// DefaultClass is useful for the minimal contract with a single class
+var DefaultClass = AssetClass{
+	Name:        "default",
+	Prefix:      "DEF",
+	AssetIDPath: "asset.assetID",
+}
+
+var createAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.CreateAsset(stub, args, "createAsset", []QPropNV{})
+}
+
+var replaceAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.ReplaceAsset(stub, args, "replaceAsset", []QPropNV{})
+}
+
+var updateAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.UpdateAsset(stub, args, "updateAsset", []QPropNV{})
+}
+
+var deleteAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.DeleteAsset(stub, args)
+}
+
+var deleteAssetStateHistoryDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.DeleteAssetStateHistory(stub, args)
+}
+
+var deleteAllAssetsDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.DeleteAllAssets(stub, args)
+}
+
+var deletePropertiesFromAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.DeletePropertiesFromAsset(stub, args, "deletePropertiesFromAsset", []QPropNV{})
+}
+
+var readAssetDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.ReadAsset(stub, args)
+}
+
+var readAllAssetsDefault ChaincodeFunc = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.ReadAllAssets(stub, args)
+}
+
+var readAssetStateHistoryDefault = func(stub shim.ChaincodeStubInterface, args []string) ([]byte, error) {
+	return DefaultClass.ReadAssetStateHistory(stub, args)
+}
+
+// RegisterDefaultRoutes registers the basic crud API for the simplest possible contract
+func RegisterDefaultRoutes() {
+	AddRoute("createAsset", "invoke", DefaultClass, createAssetDefault)
+	AddRoute("replaceAsset", "invoke", DefaultClass, replaceAssetDefault)
+	AddRoute("updateAsset", "invoke", DefaultClass, updateAssetDefault)
+	AddRoute("deleteAsset", "invoke", DefaultClass, deleteAssetDefault)
+	AddRoute("deleteAssetStateHistory", "invoke", DefaultClass, deleteAssetStateHistoryDefault)
+	AddRoute("deleteAllAssets", "invoke", DefaultClass, deleteAllAssetsDefault)
+	AddRoute("deletePropertiesFromAsset", "invoke", DefaultClass, deletePropertiesFromAssetDefault)
+	AddRoute("readAsset", "query", DefaultClass, readAssetDefault)
+	AddRoute("readAssetStateHistory", "query", DefaultClass, readAssetStateHistoryDefault)
+	AddRoute("readAllAssets", "query", DefaultClass, readAllAssetsDefault)
+}
+
 //********** sort interface for AssetArray
 
 func (aa AssetArray) Len() int           { return len(aa) }
