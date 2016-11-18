@@ -914,7 +914,7 @@
         "type": "function",
         "z": "4caae3a5.513f3c",
         "name": "create final response",
-        "func": "console.log(\"FINAL RESPONSES FROM SEARCH\");\n\n// sort to get in order vp0,vp1,vp2,vp3...\nvar m = msg.payload.responses.payload;\nvar r = msg.payload.responses.payload.responses;\nvar p = msg.payload;\np.height= m.heights[0];\nif ( p.divergent ) {\n    p.message = \"chain is divergent starting at block \" + msg.payload.divergent;\n    p.isdivergent = true;\n    p.isnotdivergent = false;\n} else {\n    p.message = \"chain is not divergent\";\n    p.isdivergent = false;\n    p.isnotdivergent = true;\n}\np.peernames = [];\np.hashes = [];\np.previoushashes = [];\np.transactions = [];\np.urls = [];\nr.sort(function(a,b) {return (a.peername > b.peername) ? 1 : ((b.peername > a.peername) ? -1 : 0);} );\n// loop over peers\nfor ( var i = 0; i < r.length; ++i) {\n    p.peernames.push(r[i].peername);\n    p.hashes.push(r[i].payload.stateHash);\n    p.previoushashes.push(r[i].payload.previousBlockHash);\n    p.urls.push(r[i].url);\n    // loop over transactions\n    for ( var j = 0; j < r[i].payload.transactions.length; ++j) {\n        p.transactions.push({\n            txn: j,\n            firstpeertxn: (j === 0) ? true : false,\n            notfirstpeertxn: (j === 0) ? false : true,\n            peer: r[i].peername,\n            url: r[i].url,\n            chaincodeid: new Buffer(r[i].payload.transactions[j].chaincodeID, 'base64').toString(),\n            payload: new Buffer(r[i].payload.transactions[j].payload, 'base64').toString(),\n            uuid: r[i].payload.transactions[j].uuid,\n            timestamp: (new Date(r[i].payload.transactions[j].timestamp.seconds*1000)).toString(),\n            result: r[i].payload.nonHashData.transactionResults[j]\n        });\n    }\n}\nreturn msg;",
+        "func": "console.log(\"FINAL RESPONSES FROM SEARCH\");\n\n// sort to get in order vp0,vp1,vp2,vp3...\nvar m = msg.payload.responses.payload;\nvar r = msg.payload.responses.payload.responses;\nvar p = msg.payload;\np.height = m.heights[0];\nif ( p.divergent ) {\n    p.message = \"chain is divergent starting at block \" + msg.payload.divergent;\n    p.isdivergent = true;\n    p.isnotdivergent = false;\n} else {\n    p.message = \"chain is not divergent\";\n    p.isdivergent = false;\n    p.isnotdivergent = true;\n}\np.peernames = [];\np.hashes = [];\np.previoushashes = [];\np.transactions = [];\np.urls = [];\nif (typeof r === \"object\" ) {\n    r.sort(function(a,b) {return (a.peername > b.peername) ? 1 : ((b.peername > a.peername) ? -1 : 0);} );\n    // loop over peers\n    for ( var i = 0; i < r.length; ++i) {\n        p.peernames.push(r[i].peername);\n        p.hashes.push(r[i].payload.stateHash);\n        p.previoushashes.push(r[i].payload.previousBlockHash);\n        p.urls.push(r[i].url);\n        if (typeof p.transactions === \"object\" && typeof r[i].payload.transactions === \"object\" ) {\n            // loop over transactions\n            for ( var j = 0; j < r[i].payload.transactions.length; ++j) {\n                p.transactions.push({\n                    txn: j,\n                    firstpeertxn: (j === 0) ? true : false,\n                    notfirstpeertxn: (j === 0) ? false : true,\n                    peer: r[i].peername,\n                    url: r[i].url,\n                    chaincodeid: new Buffer(r[i].payload.transactions[j].chaincodeID, 'base64').toString(),\n                    payload: new Buffer(r[i].payload.transactions[j].payload, 'base64').toString(),\n                    uuid: r[i].payload.transactions[j].txid,\n                    timestamp: (new Date(r[i].payload.transactions[j].timestamp.seconds*1000)).toString(),\n                });\n            }\n        }\n    }\n}\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1059,
@@ -1045,7 +1045,7 @@
         "type": "function",
         "z": "e1eee32b.00079",
         "name": "MORPH",
-        "func": "var grouped = [];\nvar pn = msg.payload.peernames;\nvar hh = msg.payload.hashes;\nvar ph = msg.payload.previoushashes;\nfor ( i=0; i < pn.length; ++i ) {\n    grouped.push({\n       peer: pn[i],\n       hash: hh[i],\n       prevhash: ph[i]\n    });\n}\nmsg.payload.grouped = grouped;\n\nif ( msg.payload.transactions ) {\n    var pt = msg.payload.transactions;\n    for ( i=0; i < pt.length; ++i ) {\n        pt[i].peer = (pt[i].firstpeertxn) ? pt[i].peer : \"\";\n        pt[i].chaincodeid = pt[i].chaincodeid.trim().replace(/[^\\w\\s]/gi, '');\n        pt[i].payload = pt[i].payload.trim().replace(pt[i].chaincodeid, '');\n        pt[i].payload = pt[i].payload.trim().replace(/[^\\w\\s]/gi, ' ');\n        if ( pt[i].result.error ) {\n            pt[i].status = \"ERRORCODE \" + pt[i].result.errorCode + \" -- \" + pt[i].result.error;\n        } else {\n            pt[i].status = \"OK\";\n        }\n        pt[i].errtxn = (pt[i].result.error) ? true : false;\n        pt[i].noterrtxn = (pt[i].result.error) ? false : true;\n        if ( pt[i].result.chaincodeEvent ) {\n            pt[i].result.chaincodeEvent.decpayload = new Buffer(pt[i].result.chaincodeEvent.payload, 'base64').toString();\n        }\n    }\n}\n\nreturn msg;",
+        "func": "var grouped = [];\nvar pn = msg.payload.peernames;\nvar hh = msg.payload.hashes;\nvar ph = msg.payload.previoushashes;\nfor ( i=0; i < pn.length; ++i ) {\n    grouped.push({\n       peer: pn[i],\n       hash: hh[i],\n       prevhash: ph[i]\n    });\n}\nmsg.payload.grouped = grouped;\n\nif ( msg.payload.responses.payload.responses.transactions ) {\n    var pt = msg.payload.responses.payload.responses.transactions;\n    for ( i=0; i < pt.length; ++i ) {\n        pt[i].peer = (pt[i].firstpeertxn) ? pt[i].peer : \"\";\n        pt[i].chaincodeid = pt[i].chaincodeid.trim().replace(/[^\\w\\s]/gi, '');\n        pt[i].payload = pt[i].payload.trim().replace(pt[i].chaincodeid, '');\n        pt[i].payload = pt[i].payload.trim().replace(/[^\\w\\s]/gi, ' ');\n        // if ( pt[i].result.error ) {\n        //     pt[i].status = \"ERRORCODE \" + pt[i].result.errorCode + \" -- \" + pt[i].result.error;\n        // } else {\n        //     pt[i].status = \"OK\";\n        // }\n        // pt[i].errtxn = (pt[i].result.error) ? true : false;\n        // pt[i].noterrtxn = (pt[i].result.error) ? false : true;\n        if ( pt[i].result.chaincodeEvent ) {\n            pt[i].result.chaincodeEvent.decpayload = new Buffer(pt[i].result.chaincodeEvent.payload, 'base64').toString();\n        }\n    }\n}\n\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 462,
@@ -1074,22 +1074,6 @@
         ]
     },
     {
-        "id": "e8050c2.e5a3bf",
-        "type": "function",
-        "z": "4caae3a5.513f3c",
-        "name": "CONFIG BAD FABRIC",
-        "func": "var peers = [\n    \"https://9c0c5c00-b013-4251-8d1a-1562b02491f9_vp0.us.blockchain.ibm.com\",\n    \"https://9c0c5c00-b013-4251-8d1a-1562b02491f9_vp1.us.blockchain.ibm.com\",\n    \"https://9c0c5c00-b013-4251-8d1a-1562b02491f9_vp2.us.blockchain.ibm.com\",\n    \"https://9c0c5c00-b013-4251-8d1a-1562b02491f9_vp3.us.blockchain.ibm.com\"\n];\nglobal.set(\"peers\", peers)\nglobal.set(\"height\", 0)\nglobal.set(\"numpeers\", peers.length)\nreturn msg;",
-        "outputs": "1",
-        "noerr": 0,
-        "x": 356,
-        "y": 181,
-        "wires": [
-            [
-                "b7a8b4ba.55c5e8"
-            ]
-        ]
-    },
-    {
         "id": "d5962f8b.eb5b5",
         "type": "inject",
         "z": "4caae3a5.513f3c",
@@ -1105,25 +1089,6 @@
         "wires": [
             [
                 "38c9d438.5cf8dc"
-            ]
-        ]
-    },
-    {
-        "id": "3254964e.1cdbda",
-        "type": "inject",
-        "z": "4caae3a5.513f3c",
-        "name": "START",
-        "topic": "",
-        "payload": "{}",
-        "payloadType": "json",
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "x": 113,
-        "y": 196,
-        "wires": [
-            [
-                "e8050c2.e5a3bf"
             ]
         ]
     },
@@ -1237,12 +1202,12 @@
         "id": "4434fb5f.303074",
         "type": "function",
         "z": "4caae3a5.513f3c",
-        "name": "CONFIG TP-LETKEMANK",
-        "func": "var peers = [\n    \"http://tp-letkemank:5000\"\n];\nglobal.set(\"peers\", peers)\nglobal.set(\"height\", 0)\nglobal.set(\"numpeers\", peers.length)\nreturn msg;",
+        "name": "CONFIG TEST FABRIC II",
+        "func": "var peers = [\n    \"https://8b226b2ea18a4039857f25c4c06bcd75-vp0.us.blockchain.ibm.com:5001\",\n    \"https://8b226b2ea18a4039857f25c4c06bcd75-vp1.us.blockchain.ibm.com:5001\",\n    \"https://8b226b2ea18a4039857f25c4c06bcd75-vp2.us.blockchain.ibm.com:5001\",\n    \"https://8b226b2ea18a4039857f25c4c06bcd75-vp3.us.blockchain.ibm.com:5001\"\n];\nglobal.set(\"peers\", peers);\nglobal.set(\"height\", 0);\nglobal.set(\"numpeers\", peers.length);\nreturn msg;",
         "outputs": "1",
         "noerr": 0,
-        "x": 359,
-        "y": 228,
+        "x": 352,
+        "y": 192,
         "wires": [
             [
                 "b7a8b4ba.55c5e8"
@@ -1260,11 +1225,46 @@
         "repeat": "",
         "crontab": "",
         "once": false,
-        "x": 113,
-        "y": 262,
+        "x": 107,
+        "y": 226,
         "wires": [
             [
                 "4434fb5f.303074"
+            ]
+        ]
+    },
+    {
+        "id": "37dd5007.1b184",
+        "type": "function",
+        "z": "4caae3a5.513f3c",
+        "name": "CONFIG mbpkim.local",
+        "func": "var peers = [\n    \"http://mbpkim.local:7050\"\n];\nglobal.set(\"peers\", peers)\nglobal.set(\"height\", 0)\nglobal.set(\"numpeers\", peers.length)\nreturn msg;",
+        "outputs": "1",
+        "noerr": 0,
+        "x": 363,
+        "y": 254,
+        "wires": [
+            [
+                "b7a8b4ba.55c5e8"
+            ]
+        ]
+    },
+    {
+        "id": "a74783d9.16e1e",
+        "type": "inject",
+        "z": "4caae3a5.513f3c",
+        "name": "START",
+        "topic": "",
+        "payload": "{}",
+        "payloadType": "json",
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "x": 107,
+        "y": 285,
+        "wires": [
+            [
+                "37dd5007.1b184"
             ]
         ]
     }
